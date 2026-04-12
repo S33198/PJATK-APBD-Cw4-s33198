@@ -1,8 +1,15 @@
-﻿namespace LegacyRenewalApp.Exceptions.Services;
+﻿using LegacyRenewalApp.Interfaces;
 
-public class AddDiscountService
+namespace LegacyRenewalApp.Exceptions.Services;
+
+public class AddDiscountService : IAddDiscountService
 {
-    public static string AddDiscount(Customer customer, decimal discountAmount, decimal baseAmount, SubscriptionPlan plan)
+    public string AddDiscount(Customer customer, 
+        ref decimal discountAmount, 
+        decimal baseAmount, 
+        SubscriptionPlan plan, 
+        int seatCount,
+        bool useLoyaltyPoints)
     {
         string notes = string.Empty;
         if (customer.Segment == "Silver")
@@ -35,6 +42,35 @@ public class AddDiscountService
         {
             discountAmount += baseAmount * 0.03m;
             notes += "basic loyalty discount; ";
+        }
+        if (seatCount >= 50)
+        {
+            discountAmount += baseAmount * 0.12m;
+            notes += "large team discount; ";
+        }
+        else if (seatCount >= 20)
+        {
+            discountAmount += baseAmount * 0.08m;
+            notes += "medium team discount; ";
+        }
+        else if (seatCount >= 10)
+        {
+            discountAmount += baseAmount * 0.04m;
+            notes += "small team discount; ";
+        }
+
+        if (useLoyaltyPoints && customer.LoyaltyPoints > 0)
+        {
+            int pointsToUse = customer.LoyaltyPoints > 200 ? 200 : customer.LoyaltyPoints;
+            discountAmount += pointsToUse;
+            notes += $"loyalty points used: {pointsToUse}; ";
+        }
+
+        decimal subtotalAfterDiscount = baseAmount - discountAmount;
+        if (subtotalAfterDiscount < 300m)
+        {
+            subtotalAfterDiscount = 300m;
+            notes += "minimum discounted subtotal applied; ";
         }
         return notes;
     }
